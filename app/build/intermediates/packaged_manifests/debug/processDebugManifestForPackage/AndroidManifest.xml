@@ -80,6 +80,14 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name="com.example.travelin.DestinationDetailsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.ContinentDestinationsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name="com.example.travelin.NotificationsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

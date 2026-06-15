@@ -247,7 +247,7 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
             );
-            params.bottomMargin = dp(86);
+            params.bottomMargin = dp(83);
             rootContainer.addView(notificationsContent, params);
         } else {
             notificationsContent.setVisibility(View.VISIBLE);
@@ -610,7 +610,7 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
             );
-            params.bottomMargin = dp(86);
+            params.bottomMargin = dp(83);
             rootContainer.addView(explorerContent, params);
         } else {
             explorerContent.setVisibility(View.VISIBLE);
@@ -964,8 +964,8 @@ public class HomeActivity extends AppCompatActivity {
         textBlock.setOrientation(LinearLayout.VERTICAL);
         textBlock.setGravity(Gravity.CENTER_VERTICAL);
         textBlock.setPadding(dp(18), 0, 0, 0);
-        textBlock.addView(createExplorerText(destination.getName(), 22, Color.rgb(7, 56, 68), true));
-        TextView subtitle = createExplorerText(destination.getCountry(), 18, NAV_INACTIVE_COLOR, false);
+        textBlock.addView(createExplorerText(destination.getName(), 18, Color.rgb(7, 56, 68), true));
+        TextView subtitle = createExplorerText(destination.getCountry(), 14, NAV_INACTIVE_COLOR, false);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
