@@ -32,7 +32,9 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class AddTripActivity extends AppCompatActivity {
-    private static final String EXTRA_TRIP_TYPE = "trip_type";
+    public static final String EXTRA_TRIP_TYPE = "trip_type";
+    public static final String EXTRA_PREFILL_DESTINATION = "prefill_destination";
+    public static final String EXTRA_PREFILL_COUNTRY = "prefill_country";
     private static final SimpleDateFormat STORAGE_FORMAT = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
     private static final SimpleDateFormat DISPLAY_FORMAT = new SimpleDateFormat("dd MMMM yyyy", Locale.FRENCH);
 
@@ -77,6 +79,7 @@ public class AddTripActivity extends AppCompatActivity {
         bindViews();
         configureDates();
         buildDynamicForm();
+        applyPrefilledDestination();
     }
 
     private void bindViews() {
@@ -130,6 +133,14 @@ public class AddTripActivity extends AppCompatActivity {
             hotelPhoneEditText = addField(R.drawable.ic_field_phone, "Telephone de l'hotel", "Ex. : +90 532 123 45 67", false);
             notesEditText = addField(R.drawable.ic_field_notes, "Notes", "Ajouter des notes...", true);
             addWideActionButton(R.drawable.ic_add_trip_flight_route_image, "Ajouter des etapes prevues", v -> saveTripAndOpenStep());
+        }
+    }
+
+    private void applyPrefilledDestination() {
+        String destination = getIntent().getStringExtra(EXTRA_PREFILL_DESTINATION);
+        if (destinationEditText != null && !TextUtils.isEmpty(destination)) {
+            destinationEditText.setText(destination);
+            destinationEditText.setSelection(destinationEditText.length());
         }
     }
 
