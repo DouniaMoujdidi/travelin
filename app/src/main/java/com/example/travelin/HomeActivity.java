@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -37,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -49,6 +51,7 @@ import java.util.List;
 import java.util.Set;
 
 public class HomeActivity extends AppCompatActivity {
+    public static final String EXTRA_OPEN_NAV_INDEX = "open_nav_index";
     private static final int NAV_ACTIVE_COLOR = Color.rgb(0, 158, 158);
     private static final int NAV_INACTIVE_COLOR = Color.rgb(111, 119, 136);
 
@@ -72,6 +75,8 @@ public class HomeActivity extends AppCompatActivity {
     private LinearLayout explorerErrorView;
     private TextView explorerErrorText;
     private ExploreRepository exploreRepository;
+    private ProfilePreferences profilePreferences;
+    private View profileContent;
     private final List<ExploreDestination> explorerDestinations = new ArrayList<>();
     private LinearLayout[] navigationItems;
     private ImageView[] navigationIcons;
@@ -87,6 +92,7 @@ public class HomeActivity extends AppCompatActivity {
         searchInput = findViewById(R.id.input_search_trip);
         noTripsText = findViewById(R.id.txt_no_trips);
         exploreRepository = new ExploreRepository(this);
+        profilePreferences = new ProfilePreferences(this);
 
         RecyclerView tripsRecyclerView = findViewById(R.id.recycler_trips);
         tripsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -117,6 +123,25 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         replaceBottomNavigation();
+        openRequestedNavigationItem(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openRequestedNavigationItem(intent);
+    }
+
+    private void openRequestedNavigationItem(Intent intent) {
+        if (intent == null || navigationIcons == null) {
+            return;
+        }
+        int requestedIndex = intent.getIntExtra(EXTRA_OPEN_NAV_INDEX, 0);
+        if (requestedIndex > 0 && requestedIndex < 4) {
+            onNavigationItemClicked(requestedIndex);
+        }
+        intent.removeExtra(EXTRA_OPEN_NAV_INDEX);
     }
 
     private void replaceBottomNavigation() {
@@ -221,7 +246,7 @@ public class HomeActivity extends AppCompatActivity {
         } else if (index == 3) {
             showNotificationsContent();
         } else {
-            Toast.makeText(this, "Profil bientot disponible", Toast.LENGTH_SHORT).show();
+            showProfileContent();
         }
     }
 
@@ -255,6 +280,147 @@ public class HomeActivity extends AppCompatActivity {
 
         addTripButton.setVisibility(View.GONE);
         navigationBar.bringToFront();
+    }
+
+    private void showProfileContent() {
+        hideSecondaryContent();
+        if (profileContent == null) {
+            profileContent = LayoutInflater.from(this)
+                    .inflate(R.layout.activity_settings, rootContainer, false);
+            bindProfileContent();
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            params.bottomMargin = dp(83);
+            rootContainer.addView(profileContent, params);
+        } else {
+            profileContent.setVisibility(View.VISIBLE);
+            bindProfileData();
+            bindProfileStats();
+        }
+
+        addTripButton.setVisibility(View.GONE);
+        navigationBar.bringToFront();
+    }
+
+    private void bindProfileContent() {
+        ImageButton backButton = profileContent.findViewById(R.id.btn_settings_back);
+        backButton.setOnClickListener(view -> {
+            selectNavigationItem(0);
+            showHomeContent();
+        });
+
+        profileContent.findViewById(R.id.row_profile)
+                .setOnClickListener(view -> startActivity(new Intent(this, PersonalInfoActivity.class)));
+        profileContent.findViewById(R.id.btn_edit_photo)
+                .setOnClickListener(view -> startActivity(new Intent(this, PersonalInfoActivity.class)));
+        profileContent.findViewById(R.id.row_preferences)
+                .setOnClickListener(view -> startActivity(new Intent(this, PreferencesActivity.class)));
+        profileContent.findViewById(R.id.row_sync)
+                .setOnClickListener(view -> startActivity(new Intent(this, SyncActivity.class)));
+        profileContent.findViewById(R.id.row_help)
+                .setOnClickListener(view -> startActivity(new Intent(this, HelpSupportActivity.class)));
+        profileContent.findViewById(R.id.row_privacy)
+                .setOnClickListener(view -> startActivity(new Intent(this, PrivacySecurityActivity.class)));
+        profileContent.findViewById(R.id.row_logout)
+                .setOnClickListener(view -> showLogoutSheet());
+
+        bindProfileRow(profileContent.findViewById(R.id.row_profile),
+                R.drawable.ic_settings_profile,
+                "Informations personnelles",
+                "Gérer vos informations");
+        bindProfileRow(profileContent.findViewById(R.id.row_preferences),
+                R.drawable.ic_settings_language,
+                "Préférences",
+                "Langue, devise, notifications");
+        bindProfileRow(profileContent.findViewById(R.id.row_sync),
+                R.drawable.ic_settings_cloud,
+                "Données et synchronisation",
+                "Sauvegarde et restauration");
+        bindProfileRow(profileContent.findViewById(R.id.row_help),
+                R.drawable.ic_settings_help,
+                "Aide et support",
+                "FAQ, contact, politiques");
+        bindProfileRow(profileContent.findViewById(R.id.row_privacy),
+                R.drawable.ic_settings_shield,
+                "Confidentialité et sécurité",
+                "Gérer vos données personnelles");
+        bindProfileRow(profileContent.findViewById(R.id.row_logout),
+                R.drawable.ic_settings_logout,
+                "Déconnexion",
+                "Se déconnecter de votre compte");
+
+        bindProfileData();
+        bindProfileStats();
+    }
+
+    private void bindProfileData() {
+        ((TextView) profileContent.findViewById(R.id.txt_profile_name))
+                .setText(profilePreferences.getFullName());
+        ((TextView) profileContent.findViewById(R.id.txt_profile_email))
+                .setText(profilePreferences.getEmail());
+        ((TextView) profileContent.findViewById(R.id.txt_profile_city))
+                .setText(profilePreferences.getCity());
+
+        String photoUri = profilePreferences.getPhotoUri();
+        ImageView avatar = profileContent.findViewById(R.id.img_profile_avatar);
+        if (!TextUtils.isEmpty(photoUri)) {
+            avatar.setImageURI(Uri.parse(photoUri));
+        } else {
+            avatar.setImageResource(R.drawable.ic_settings_profile);
+        }
+    }
+
+    private void bindProfileStats() {
+        ProfileStatsDao.ProfileStats stats = new ProfileStatsDao(this)
+                .getStats(getConnectedUserId());
+        bindProfileStat(profileContent.findViewById(R.id.stat_trips),
+                R.drawable.ic_settings_trip,
+                String.valueOf(stats.trips),
+                "Voyages");
+        bindProfileStat(profileContent.findViewById(R.id.stat_steps),
+                R.drawable.ic_settings_location,
+                String.valueOf(stats.steps),
+                "Étapes");
+        bindProfileStat(profileContent.findViewById(R.id.stat_photos),
+                R.drawable.ic_settings_photo,
+                String.valueOf(stats.photos),
+                "Photos");
+        bindProfileStat(profileContent.findViewById(R.id.stat_days),
+                R.drawable.ic_settings_calendar,
+                String.valueOf(stats.days),
+                "Jours de voyage");
+    }
+
+    private void bindProfileStat(View root, int iconRes, String value, String label) {
+        ((ImageView) root.findViewById(R.id.img_stat_icon)).setImageResource(iconRes);
+        ((TextView) root.findViewById(R.id.txt_stats_trips)).setText(value);
+        ((TextView) root.findViewById(R.id.txt_stat_label)).setText(label);
+    }
+
+    private void bindProfileRow(View root, int iconRes, String title, String subtitle) {
+        ((ImageView) root.findViewById(R.id.img_row_icon)).setImageResource(iconRes);
+        ((TextView) root.findViewById(R.id.txt_row_title)).setText(title);
+        ((TextView) root.findViewById(R.id.txt_row_subtitle)).setText(subtitle);
+    }
+
+    private void showLogoutSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View view = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_logout, null);
+        dialog.setContentView(view);
+        view.findViewById(R.id.btn_logout_cancel).setOnClickListener(v -> dialog.dismiss());
+        view.findViewById(R.id.btn_logout_confirm).setOnClickListener(v -> {
+            FirebaseAuth.getInstance().signOut();
+            profilePreferences.setLoggedOut();
+            Toast.makeText(this, "Déconnexion réussie", Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(this, SignInActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            dialog.dismiss();
+        });
+        dialog.show();
     }
 
     private void showMemoriesContent() {
@@ -1199,6 +1365,9 @@ public class HomeActivity extends AppCompatActivity {
         if (explorerContent != null) {
             explorerContent.setVisibility(View.GONE);
         }
+        if (profileContent != null) {
+            profileContent.setVisibility(View.GONE);
+        }
         hideActiveMemoryInfo();
     }
 
@@ -1230,8 +1399,15 @@ public class HomeActivity extends AppCompatActivity {
                 && (memoriesContent == null
                 || memoriesContent.getVisibility() != View.VISIBLE)
                 && (explorerContent == null
-                || explorerContent.getVisibility() != View.VISIBLE)) {
+                || explorerContent.getVisibility() != View.VISIBLE)
+                && (profileContent == null
+                || profileContent.getVisibility() != View.VISIBLE)) {
             selectNavigationItem(0);
+        }
+        if (profileContent != null && profileContent.getVisibility() == View.VISIBLE) {
+            bindProfileData();
+            bindProfileStats();
+            selectNavigationItem(4);
         }
         if (tripAdapter != null && tripDao != null) {
             List<Trip> trips = tripDao.getTripsForHome(getConnectedUserId());

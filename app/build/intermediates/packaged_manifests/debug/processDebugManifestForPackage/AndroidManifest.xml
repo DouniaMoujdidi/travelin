@@ -88,6 +88,30 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name="com.example.travelin.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.PersonalInfoActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.PreferencesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.SyncActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.HelpSupportActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="com.example.travelin.PrivacySecurityActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name="com.example.travelin.NotificationsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />

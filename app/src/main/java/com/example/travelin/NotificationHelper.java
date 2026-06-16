@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
@@ -37,6 +39,10 @@ public final class NotificationHelper {
     }
 
     public static void showTripReminderNotification(Context context) {
+        if (!areNotificationsEnabled(context) || !areDepartureRemindersEnabled(context)) {
+            return;
+        }
+
         createNotificationChannel(context);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -54,8 +60,10 @@ public final class NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
+        Bitmap largeIcon = BitmapFactory.decodeResource(context.getResources(), R.mipmap.ic_launcher);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(largeIcon)
                 .setContentTitle("Votre voyage à Marrakech approche !")
                 .setContentText("Votre voyage commence dans 2 jours.")
                 .setStyle(new NotificationCompat.BigTextStyle().bigText("Votre voyage commence dans 2 jours."))
@@ -65,5 +73,17 @@ public final class NotificationHelper {
                 .setContentIntent(pendingIntent);
 
         NotificationManagerCompat.from(context).notify(TRIP_REMINDER_ID, builder.build());
+    }
+
+    public static boolean areNotificationsEnabled(Context context) {
+        return new ProfilePreferences(context).getBoolean("notifications", true);
+    }
+
+    public static boolean areDepartureRemindersEnabled(Context context) {
+        return new ProfilePreferences(context).getBoolean("departure_reminders", true);
+    }
+
+    public static void cancelAllNotifications(Context context) {
+        NotificationManagerCompat.from(context).cancelAll();
     }
 }
